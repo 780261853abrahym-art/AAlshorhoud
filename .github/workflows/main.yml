@@ -1,0 +1,51 @@
+
+name: Build AAlshorhoud APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'AAlshorhoud-Android-Project.zip'
+      - '.github/workflows/main.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract project
+        run: |
+          mkdir -p project
+          unzip -o AAlshorhoud-Android-Project.zip -d project
+
+      - name: Build APK
+        run: |
+          WRAPPER=$(find project -type f -name gradlew | head -n 1)
+          if [ -z "$WRAPPER" ]; then
+            echo "ERROR: gradlew not found"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$WRAPPER")
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Collect APK
+        run: |
+          mkdir -p output
+          find project -type f -name '*.apk' -exec cp {} output/ \;
+          test -n "$(find output -name '*.apk' -print -quit)"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AAlshorhoud-APK
+          path: output/*.apk
